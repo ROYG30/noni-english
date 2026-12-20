@@ -1,0 +1,29 @@
+{
+"id":"u1","title":"המשפחה שלי","sub":"have / has",
+"words":[
+["mother","אמא","אם","This is my mother.","זאת אמא שלי."],
+["father","אבא","אב","My father is tall.","אבא שלי גבוה."],
+["sister","אחות","","I have a sister.","יש לי אחות."],
+["brother","אח","","I have a brother.","יש לי אח."],
+["grandmother","סבתא","","My grandmother is sweet.","סבתא שלי מתוקה."],
+["grandfather","סבא","","My grandfather has a garden.","לסבא שלי יש גינה."],
+["parents","הורים","","My parents are at home.","ההורים שלי בבית."],
+["baby","תינוק","תינוקת","The baby is tired.","התינוק עייף."],
+["aunt","דודה","","My aunt has a dog.","לדודה שלי יש כלב."],
+["uncle","דוד","","My uncle is funny.","הדוד שלי מצחיק."],
+["cousin","בן דוד","בת דודה|בן דודה|בת דוד","My cousin is eleven.","בן הדוד שלי בן אחת עשרה."],
+["son","בן","","They have a son.","יש להם בן."],
+["daughter","בת","","She has a daughter.","יש לה בת."],
+["friend","חבר","חברה","She is my friend.","היא החברה שלי."],
+["young","צעיר","צעירה","My aunt is young.","הדודה שלי צעירה."],
+["old","זקן","מבוגר|ישן|זקנה","My grandfather is old.","סבא שלי זקן."],
+["have","יש ל (I, you, we, they)","יש לי|יש|יש לנו|יש להם|יש לך","We have a big family.","יש לנו משפחה גדולה."],
+["has","יש ל (he, she, it)","יש לו|יש לה|יש","He has two sisters.","יש לו שתי אחיות."]
+],
+"grammar":[
+["I ___ a brother.","have"],["She ___ two sisters.","has"],["We ___ a dog.","have"],["My father ___ a car.","has"],
+["They ___ a big family.","have"],["Tom ___ a cousin.","has"],["You ___ a funny uncle.","have"],["The cat ___ a long tail.","has"],
+["My grandmother ___ a garden.","has"],["I ___ two aunts.","have"],["Dana and Ron ___ a baby.","have"],["He ___ an uncle in Israel.","has"],
+["My parents ___ a sofa in the living room.","have"],["My sister ___ a guitar.","has"]
+]
+}
