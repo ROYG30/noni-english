@@ -51,7 +51,7 @@ const KEY = 'noni-app-v1';
 const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
 const INT = [0, 1, 3, 7, 14, 30];
 let S = load();
-function fresh() { return { v: 1, P: {}, days: {}, xp: 0, th: 0, cur: 'u0', bag: [], sess: null, rec: {}, mute: false, prize: '', dadWeek: {}, created: Date.now() }; }
+function fresh() { return { v: 1, P: {}, days: {}, xp: 0, th: 0, cur: 'u0', bag: [], sess: null, rec: {}, mute: false, prize: '', dadWeek: {}, tests: [], exam: null, lastExam: null, created: Date.now() }; }
 function load() {
   try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.v === 1) return Object.assign(fresh(), j); } catch (e) { }
   return fresh();
@@ -136,7 +136,7 @@ function makeQ(id, mode) {
   }
   if (it.k === 's') {
     const pool = unitOf(it.u).sents;
-    if (b >= 2 && Math.random() < 0.6) {
+    if (mode === 'build' || (mode !== 'mean' && b >= 2 && Math.random() < 0.6)) {
       const words = it.en.replace(/[.?!]$/, '').split(' ');
       return { id, t: 'build', head: 'סדרי את המשפט', prompt: '<div class="s">' + esc(it.he) + '</div>', tiles: shuf(words), ans: words.join(' '), src: it.au, full: it.en };
     }
@@ -238,7 +238,7 @@ const SCREENS = {
       '<button class="game" data-act="play" data-g="gram"><b>דקדוק</b><span>' + en(curUnit().sub) + '</span></button>' +
       '<button class="game" data-act="play" data-g="sent"><b>משפטים</b><span>' + en('I am, you are') + '</span></button>' +
       '<button class="game" data-act="go" data-s="dadteach"><b>מלמדת את אבא</b><span>5 מילים בשבוע</span></button>' +
-      '</div><h2>המסלול שלי</h2><div class="list">' + units + '</div>' +
+      '</div>' + examCard() + '<h2>המסלול שלי</h2><div class="list">' + units + '</div>' +
       '<div class="between"><button class="link" data-act="go" data-s="stickers">המדבקות שלי (' + stickerCount() + ')</button><button class="link" data-act="go" data-s="report">הדוח של אבא</button></div>';
   },
   dad() {
@@ -288,12 +288,17 @@ const SCREENS = {
       (done ? '<div class="rule">אבא כבר למד את המילים של השבוע. כל הכבוד למורה!</div>' : '<button class="big green" data-act="taught" data-w="' + wk + '">לימדתי את אבא! (+30 XP)</button>');
   },
   report() { return reportScreen(); },
+  examIntro() { return examIntroScreen(); },
+  exam() { return qScreen(); },
+  examDone() { return S.lastExam && (S.tests || []).length ? examDoneScreen() : SCREENS.home(); },
+  examHist() { return examHistScreen(); },
 };
 function head(t) { return '<div class="row"><button class="x" data-act="home" aria-label="חזרה לבית">' + backIcon + '</button><h1 style="font-size:24px">' + t + '</h1></div>'; }
 function topBar() {
   const s = S.sess;
   let pr = 0, lab = '';
-  if (V.s === 'game') { const g = V.game; pr = g.kind === 'speed' ? (1 - Math.max(0, g.end - Date.now()) / 60000) : g.j / Math.max(1, g.q.length); lab = g.kind === 'speed' ? Math.max(0, Math.ceil((g.end - Date.now()) / 1000)) + ' שנ׳' : (g.j + 1) + '/' + g.q.length; }
+  if (V.s === 'exam') { const x = S.exam; pr = x.j / x.qs.length; lab = 'שאלה ' + (x.j + 1) + '/' + x.qs.length; }
+  else if (V.s === 'game') { const g = V.game; pr = g.kind === 'speed' ? (1 - Math.max(0, g.end - Date.now()) / 60000) : g.j / Math.max(1, g.q.length); lab = g.kind === 'speed' ? Math.max(0, Math.ceil((g.end - Date.now()) / 1000)) + ' שנ׳' : (g.j + 1) + '/' + g.q.length; }
   else if (s) { const n = s.steps.length - 2; pr = Math.max(0, s.i - 1) / n; lab = 'שלב ' + Math.max(1, s.i) + ' מתוך ' + n; }
   return '<div class="top"><button class="x" data-act="home" aria-label="יציאה. ההתקדמות נשמרת">' + xIcon + '</button><div class="bar"><i style="width:' + Math.round(pr * 100) + '%"></i></div><span class="small soft" style="min-width:66px">' + lab + '</span></div>';
 }
@@ -312,27 +317,29 @@ function curQ() {
 }
 function qScreen() {
   const q = V.q;
-  const st = V.s === 'game' ? null : S.sess.steps[S.sess.i];
+  const st = V.s === 'game' || V.s === 'exam' ? null : S.sess.steps[S.sess.i];
   let body = '';
   const answered = V.ans !== null;
   if (q.t === 'choice') {
     body = '<div class="' + (q.opts.length > 3 || q.opts.every((o) => o.label.length < 40) ? 'grid2' : 'list') + '">' + q.opts.map((o, i) => {
       let c = '';
-      if (answered) { if (o.v === q.ans) c = 'ok'; else if (o.v === V.ans) c = 'bad'; }
+      if (answered && q.exam) { if (o.v === V.ans) c = 'sel'; }
+      else if (answered) { if (o.v === q.ans) c = 'ok'; else if (o.v === V.ans) c = 'bad'; }
       return '<button class="opt ' + c + '" data-act="pick" data-i="' + i + '" ' + (answered ? 'disabled' : '') + '>' + o.label + '</button>';
     }).join('') + '</div>';
   } else if (q.t === 'spell' || q.t === 'build') {
     const sep = q.t === 'spell' ? '' : ' ';
     body = '<div class="card slot" aria-label="התשובה שלך">' + V.built.map((k, i) => '<button class="tile" data-act="unbuild" data-i="' + i + '" ' + (answered ? 'disabled' : '') + '>' + esc(q.tiles[k]) + '</button>').join('') + '</div>' +
       '<div class="tiles">' + q.tiles.map((t, i) => V.built.includes(i) ? '' : '<button class="tile" data-act="build" data-i="' + i + '" ' + (answered ? 'disabled' : '') + '>' + esc(t) + '</button>').join('') + '</div>' +
-      (answered ? '' : '<div class="grid2"><button class="big ghost" data-act="clear">ניקוי</button><button class="big" data-act="checkBuilt" ' + (V.built.length ? '' : 'disabled') + '>בדיקה</button></div>');
+      (answered ? '' : '<div class="grid2"><button class="big ghost" data-act="clear">ניקוי</button><button class="big" data-act="checkBuilt" ' + (V.built.length ? '' : 'disabled') + '>' + (q.exam ? 'הבא' : 'בדיקה') + '</button></div>');
     void sep;
   } else {
     body = '<input id="answer" type="text" dir="ltr" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="type here" aria-label="התשובה באנגלית" ' + (answered ? 'disabled value="' + esc(V.typed || '') + '"' : '') + '>' +
-      (answered ? '' : '<div class="small soft">אפשר לדבר: לחצי על המיקרופון במקלדת (כשהמקלדת באנגלית).</div><div class="grid2"><button class="big ghost" data-act="giveup">תגלי לי</button><button class="big" data-act="checkTyped">בדיקה</button></div>');
+      (answered ? '' : '<div class="small soft">אפשר לדבר: לחצי על המיקרופון במקלדת (כשהמקלדת באנגלית).</div><div class="grid2"><button class="big ghost" data-act="giveup">' + (q.exam ? 'לא יודעת' : 'תגלי לי') + '</button><button class="big" data-act="checkTyped">' + (q.exam ? 'הבא' : 'בדיקה') + '</button></div>');
   }
   let fb = '';
-  if (answered) {
+  if (answered && q.exam) fb = '<div class="fb soft">נשמר</div>';
+  else if (answered) {
     const ok = V.ok;
     const right = q.t === 'choice' ? (q.opts.find((o) => o.v === q.ans) || {}).label : q.t === 'type' ? en(q.ans) : en(q.full || q.ans);
     fb = '<div class="fb ' + (ok ? 'ok' : 'bad') + '">' + (ok ? pickN(['נכון!', 'מעולה!', 'יפה מאוד!', 'בדיוק!', 'אלופה!'], 1)[0] : 'כמעט. התשובה: ' + right) + '</div>' +
@@ -340,11 +347,12 @@ function qScreen() {
       (!ok && q.rule ? '<div class="rule">' + q.rule + '</div>' : '') +
       '<button class="big" data-act="nextQ">הבא</button>';
   }
-  const title = V.s === 'game' ? V.game.title : st.title;
+  const title = V.s === 'exam' ? 'מבחן בקיאות · ' + (EXSEC.find((e) => e.k === S.exam.qs[S.exam.j].sec) || {}).name : V.s === 'game' ? V.game.title : st.title;
   return topBar() + '<div class="small soft" style="font-weight:600">' + esc(title) + ' · ' + esc(q.head) + '</div><div class="card prompt">' + q.prompt + '</div>' + body + fb;
 }
 function answer(ok, val) {
   const q = V.q;
+  if (q.exam) { if (V.ans !== null) return; V.ans = val; V.ok = ok; render(); return examAnswer(ok, val); }
   V.ans = val; V.ok = ok;
   play(q.src);
   const inGame = V.s === 'game';
@@ -461,6 +469,129 @@ function finishGame() {
   V.s = 'gameDone'; render();
 }
 
+// ---------- proficiency test (מבחן בקיאות) ----------
+// 30 questions over all the material, no hints and no right/wrong until the end.
+// The result feeds the learning plan: right = known, wrong = back to review today.
+const EXSEC = [
+  { k: 'read', name: 'הבנת מילים', n: 7 },
+  { k: 'listen', name: 'הקשבה', n: 5 },
+  { k: 'write', name: 'כתיבה ואיות', n: 6 },
+  { k: 'sent', name: 'משפטים', n: 4 },
+  { k: 'gram', name: 'דקדוק', n: 8 },
+];
+function buildExam() {
+  const words = allWords();
+  const used = new Set();
+  const take = (pool, n) => { const out = shuf(pool.filter((id) => !used.has(id))).slice(0, n); out.forEach((id) => used.add(id)); return out; };
+  const qs = [];
+  const add = (sec, ids, mode) => ids.forEach((id) => qs.push({ id, sec, mode }));
+  add('read', take(words, 7), 'en2he');
+  add('listen', take(words, 5), 'au2he');
+  add('write', take(words, 3), 'he2en');
+  add('write', take(words.filter((id) => /^[a-z]{3,9}$/i.test(IT[id].en)), 2), 'spell');
+  add('write', take(words.filter((id) => /^[a-z ]{2,12}$/i.test(IT[id].en)), 1), 'type');
+  const sents = UNITS[0].sents;
+  add('sent', take(sents, 2), 'mean');
+  add('sent', take(sents.filter((id) => IT[id].en.split(' ').length <= 7), 2), 'build');
+  const tb = (ids) => UNITS[0].gram.filter((id) => ids.includes(IT[id].e.id));
+  add('gram', take(tb(['B', 'C', 'D']), 2), null);
+  add('gram', take(tb(['F', 'G']), 2), null);
+  add('gram', take(tb(['J', 'K', 'L']), 2), null);
+  add('gram', take(UNITS[1].gram, 2), null);
+  return { day: today(), at: Date.now(), qs, j: 0, res: [] };
+}
+function startExam(resume) {
+  if (!resume || !S.exam) S.exam = buildExam();
+  save();
+  V.s = 'exam';
+  showExamQ();
+}
+function showExamQ() {
+  const x = S.exam;
+  if (x.j >= x.qs.length) return finishExam();
+  const e = x.qs[x.j];
+  V.q = makeQ(e.id, e.mode);
+  V.q.exam = true;
+  V.ans = null; V.ok = null; V.built = []; V.typed = '';
+  V.s = 'exam';
+  render();
+  if (V.q.auto) play(V.q.src);
+}
+function examAnswer(ok, val) {
+  const x = S.exam, e = x.qs[x.j], q = V.q, it = IT[e.id];
+  let right;
+  if (it.k === 'w') right = it.en + ' = ' + it.he;
+  else if (it.k === 's') right = it.en + ' = ' + it.he;
+  else right = q.full || q.ans;
+  const given = q.t === 'choice' ? ((q.opts.find((o) => o.v === val) || {}).label || '') : String(val || '');
+  x.res.push({ id: e.id, sec: e.sec, ok: !!ok, right, given: unesc(given.replace(/<[^>]+>/g, '')), src: q.src });
+  grade(e.id, ok, 'check');
+  if (!ok && S.P[e.id]) S.P[e.id].d = today();
+  if (ok) S.xp += 5;
+  x.j++;
+  save();
+  setTimeout(showExamQ, 250);
+}
+function unesc(s) { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
+function examGrade(p) {
+  if (p >= 95) return 'מצטיינת';
+  if (p >= 85) return 'מצוין';
+  if (p >= 70) return 'טוב מאוד';
+  if (p >= 55) return 'טוב';
+  return 'צריך עוד תרגול';
+}
+function examSecs(res) {
+  return EXSEC.map((s) => { const r = res.filter((x) => x.sec === s.k); return { k: s.k, name: s.name, ok: r.filter((x) => x.ok).length, n: r.length }; }).filter((s) => s.n);
+}
+function finishExam() {
+  const x = S.exam;
+  const ok = x.res.filter((r) => r.ok).length;
+  const pct = Math.round(ok / Math.max(1, x.res.length) * 100);
+  const rec = { day: x.day, at: x.at, pct, ok, n: x.res.length, sec: examSecs(x.res).map((s) => [s.k, s.ok, s.n]) };
+  S.tests = (S.tests || []).concat([rec]).slice(-20);
+  S.xp += 50;
+  S.lastExam = x;
+  S.exam = null;
+  tick(); save();
+  V.s = 'examDone'; render();
+}
+function examText(rec, res) {
+  const d = new Date(rec.at);
+  const lines = ['מבחן הבקיאות של נוני, ' + d.getDate() + '.' + (d.getMonth() + 1) + ':', 'ציון: ' + rec.pct + ' (' + rec.ok + ' מתוך ' + rec.n + '), ' + examGrade(rec.pct)];
+  rec.sec.forEach((s) => lines.push((EXSEC.find((e) => e.k === s[0]) || {}).name + ': ' + s[1] + ' מתוך ' + s[2]));
+  const bad = (res || []).filter((r) => !r.ok);
+  if (bad.length) lines.push('לחזור על: ' + bad.map((r) => r.right.split(' = ')[0]).join(', '));
+  return lines.join('\n');
+}
+function examIntroScreen() {
+  const last = (S.tests || []).slice(-1)[0];
+  const resume = S.exam && S.exam.j > 0;
+  return head('מבחן בקיאות') +
+    '<div class="card" style="display:flex;flex-direction:column;gap:10px;line-height:1.55"><b>30 שאלות על כל מה שלמדת</b>' +
+    '<div class="list">' + EXSEC.map((s) => '<div class="li"><span>' + s.name + '</span><span class="soft small">' + s.n + ' שאלות</span></div>').join('') + '</div>' +
+    '<div class="small soft">בלי רמזים ובלי "תגלי לי". רואים מה נכון רק בסוף. לוקח בערך 10 דקות. מה שתטעי בו יחזור אלייך באימון של היום.</div></div>' +
+    (last ? '<div class="rule">הציון הקודם: <b class="en">' + last.pct + '</b> (' + examGrade(last.pct) + ')</div>' : '') +
+    (resume ? '<button class="big" data-act="examResume">להמשיך את המבחן (שאלה ' + (S.exam.j + 1) + ')</button><button class="big ghost" data-act="examStart">להתחיל מבחן חדש</button>' : '<button class="big" data-act="examStart">מתחילים!</button>') +
+    ((S.tests || []).length ? '<button class="link" data-act="go" data-s="examHist">כל הציונים</button>' : '');
+}
+function examDoneScreen() {
+  const x = S.lastExam, rec = S.tests[S.tests.length - 1];
+  const secs = examSecs(x.res);
+  const prev = S.tests.length > 1 ? S.tests[S.tests.length - 2] : null;
+  const bad = x.res.filter((r) => !r.ok);
+  const emoji = rec.pct >= 85 ? '🏆' : rec.pct >= 70 ? '🌟' : rec.pct >= 55 ? '👍' : '💪';
+  return '<div style="display:flex;flex-direction:column;gap:16px;padding-top:12px">' +
+    '<div style="text-align:center;display:flex;flex-direction:column;gap:6px"><div class="pop" style="font-size:76px">' + emoji + '</div><div class="en" style="font-size:56px;font-weight:800;color:var(--acc)">' + rec.pct + '</div><h1>' + examGrade(rec.pct) + '!</h1>' +
+    '<div class="soft">' + rec.ok + ' מתוך ' + rec.n + ' נכון' + (prev ? ' · בפעם הקודמת ' + prev.pct + (rec.pct > prev.pct ? ', עלית ב-' + (rec.pct - prev.pct) + '!' : '') : '') + '</div></div>' +
+    '<div class="card" style="display:flex;flex-direction:column;gap:12px">' + secs.map((s) => '<div style="display:flex;flex-direction:column;gap:5px"><div class="between small"><b>' + s.name + '</b><span class="en">' + s.ok + '/' + s.n + '</span></div><div class="bar"><i style="width:' + Math.round(s.ok / s.n * 100) + '%"></i></div></div>').join('') + '</div>' +
+    (bad.length ? '<h2>מה כדאי לחזור עליו</h2><div class="list">' + bad.map((r) => '<div class="li"><span><b class="en">' + esc(r.right.split(' = ')[0]) + '</b>' + (r.right.includes(' = ') ? ' · ' + esc(r.right.split(' = ')[1]) : '') + (r.given ? '<div class="small soft">ענית: <bdi>' + esc(r.given) + '</bdi></div>' : '<div class="small soft">לא ענית</div>') + '</span>' + (r.src ? sayBtn(r.src) : '') + '</div>').join('') + '</div><div class="rule">המילים האלה יחכו לך בחזרה של האימון היומי.</div>' : '<div class="rule">אפס טעויות. מושלם!</div>') +
+    '<button class="big green" data-act="examShare">שליחת הציון לאבא</button><button class="big ghost" data-act="home">לבית</button></div>';
+}
+function examHistScreen() {
+  const t = (S.tests || []).slice().reverse();
+  return head('כל הציונים') + '<div class="list">' + t.map((r) => { const d = new Date(r.at); return '<div class="li"><span>' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() + '<div class="small soft">' + r.sec.map((s) => (EXSEC.find((e) => e.k === s[0]) || {}).name + ' ' + s[1] + '/' + s[2]).join(' · ') + '</div></span><b class="en" style="font-size:22px">' + r.pct + '</b></div>'; }).join('') + '</div>';
+}
+
 // ---------- report & backup ----------
 function backupCode() { return 'NONI1.' + btoa(unescape(encodeURIComponent(JSON.stringify(Object.assign({}, S, { sess: null }))))); }
 function restore(code) {
@@ -486,6 +617,7 @@ function reportText() {
   const w = weekStats();
   const lines = ['הדוח של נוני, השבוע:', 'ימי תרגול: ' + w.act + ' מתוך 7, ' + w.mins + ' דקות', 'רצף: ' + streak() + ' ימים, ' + S.xp + ' XP (' + rank().name + ')'];
   UNITS.filter((u) => u.words).forEach((u) => lines.push(u.title + ': ' + knownCount(u.words) + ' מתוך ' + u.words.length + ' מילים, דקדוק ' + u.sub + ' ' + gramPct(u.gram)));
+  const lt = (S.tests || []).slice(-1)[0]; if (lt) lines.push('מבחן בקיאות אחרון: ' + lt.pct + ' (' + examGrade(lt.pct) + ')');
   const h = hardWords(); if (h.length) lines.push('עדיין קשה: ' + h.map((id) => IT[id].en).join(', '));
   return lines.join('\n');
 }
@@ -497,6 +629,7 @@ function reportScreen() {
     '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b>ימי תרגול: ' + w.act + ' מתוך 7 · ' + w.mins + ' דקות</b><div class="week">' +
     w.days.map((d) => { const dt = new Date((d.t) * 86400000); return '<div><i class="' + (d.r && d.r.a ? 'on' : '') + '"></i>' + dn[dt.getUTCDay()] + '</div>'; }).join('') + '</div></div>' +
     '<div class="grid2">' + UNITS.filter((u) => u.words).map((u) => '<div class="card stat"><b class="en">' + knownCount(u.words) + ' / ' + u.words.length + '</b><span>מילים: ' + esc(u.title) + '</span></div><div class="card stat"><b class="en">' + gramPct(u.gram) + '</b><span>נכון ב-' + en(u.sub) + '</span></div>').join('') + '</div>' +
+    examReportLine() +
     (h.length ? '<div class="rule"><b>עדיין קשה:</b> ' + en(h.map((id) => IT[id].en).join(', ')) + '</div>' : '') +
     '<button class="big green" data-act="share">שליחת הדוח לאבא</button>' +
     '<h2 style="margin-top:8px">הגדרות של אבא</h2>' +
@@ -533,7 +666,7 @@ document.addEventListener('click', (ev) => {
     if (S.sess.j >= st.ids.length) return nextStep();
     render(); return play(IT[st.ids[S.sess.j]].au);
   }
-  if (a === 'pick') { const o = V.q.opts[+b.dataset.i]; if (o.au) play(o.au); return answer(o.v === V.q.ans, o.v); }
+  if (a === 'pick') { const o = V.q.opts[+b.dataset.i]; if (o.au && !V.q.exam) play(o.au); return answer(o.v === V.q.ans, o.v); }
   if (a === 'build') { V.built.push(+b.dataset.i); if (V.q.t === 'spell' && V.built.length === V.q.ans.length) return checkBuilt(); return render(); }
   if (a === 'unbuild') { V.built.splice(+b.dataset.i, 1); return render(); }
   if (a === 'clear') { V.built = []; return render(); }
@@ -542,6 +675,9 @@ document.addEventListener('click', (ev) => {
   if (a === 'giveup') { V.typed = ''; return answer(false, ''); }
   if (a === 'nextQ') return nextQ();
   if (a === 'play') return startGame(b.dataset.g);
+  if (a === 'examStart') { if (S.exam && S.exam.j > 0 && !confirm('להתחיל מבחן חדש? המבחן שהתחלת יימחק.')) return; return startExam(false); }
+  if (a === 'examResume') return startExam(true);
+  if (a === 'examShare') return shareText(examText(S.tests[S.tests.length - 1], S.lastExam && S.lastExam.res), 'מבחן הבקיאות של נוני');
   if (a === 'men') { const id = b.dataset.id; V.m.sel = id; V.m.err = false; play(IT[id].au); return render(); }
   if (a === 'mhe') {
     const m = V.m, id = b.dataset.id;
@@ -560,7 +696,7 @@ document.addEventListener('click', (ev) => {
 });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.id === 'answer') { ev.preventDefault(); checkTyped(); } });
 document.addEventListener('input', (ev) => {
-  if (ev.target.id !== 'answer' || V.ans !== null) return;
+  if (ev.target.id !== 'answer' || V.ans !== null || V.q.exam) return;
   const q = V.q; const n = norm(ev.target.value);
   if (n && q.accept.some((x) => norm(x) === n)) { V.typed = ev.target.value; answer(true, ev.target.value); }
 });
@@ -577,8 +713,18 @@ function checkTyped() {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { tick(); save(); } else lastAct = Date.now(); });
 
-const APPV = '1.0';
-window.NONI = { S: () => S, IT, UNITS, makeQ, buildSession, restore, backupCode, today };
+const APPV = '1.1';
+function examCard() {
+  const last = (S.tests || []).slice(-1)[0];
+  return '<button class="card exam" data-act="go" data-s="examIntro"><div style="flex:1;text-align:start"><b>מבחן בקיאות</b><div class="small soft">' + (S.exam && S.exam.j > 0 ? 'באמצע, שאלה ' + (S.exam.j + 1) + ' מתוך ' + S.exam.qs.length : '30 שאלות על כל מה שלמדת') + '</div></div>' + (last ? '<div class="score en">' + last.pct + '</div>' : '<div class="score">📝</div>') + '</button>';
+}
+function examReportLine() {
+  const t = (S.tests || []);
+  if (!t.length) return '';
+  const l = t[t.length - 1];
+  return '<button class="card between" data-act="go" data-s="examHist" style="width:100%"><span><b>מבחן בקיאות אחרון</b><div class="small soft">' + examGrade(l.pct) + ' · ' + t.length + ' מבחנים עד היום</div></span><b class="en" style="font-size:26px;color:var(--acc)">' + l.pct + '</b></button>';
+}
+window.NONI = { S: () => S, q: () => V.q, buildExam, IT, UNITS, makeQ, buildSession, restore, backupCode, today };
 render();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 })();
