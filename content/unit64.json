@@ -1,0 +1,31 @@
+{
+"id":"u64","n":"64","title":"הספר הכחול, עמוד 64","sub":"new words","gramHead":"איזו מילה חסרה?",
+"words":[
+["country","מדינה","ארץ","Israel is a small country.","ישראל היא מדינה קטנה."],
+["first","ראשון","ראשונה","This is my first medal.","זאת המדליה הראשונה שלי."],
+["hard","קשה","","This game is hard.","המשחק הזה קשה."],
+["hour","שעה","","We swim for one hour.","אנחנו שוחים שעה אחת."],
+["how","איך","","How do you play tennis?","איך משחקים טניס?"],
+["later","מאוחר יותר / אחר כך","מאוחר יותר|אחר כך","We can play later.","אנחנו יכולים לשחק אחר כך."],
+["many","הרבה","","I have many friends.","יש לי הרבה חברים."],
+["medal","מדליה","","She has a gold medal.","יש לה מדליית זהב."],
+["need","צריך","צריכה","I need water.","אני צריכה מים."],
+["olympic games","משחקים אולימפיים","המשחקים האולימפיים|אולימפיאדה","I watch the Olympic Games.","אני צופה במשחקים האולימפיים."],
+["prepare","להתכונן","","We prepare for the test.","אנחנו מתכוננים למבחן."],
+["was","היה","הייתי|הייתה","He was at home.","הוא היה בבית."]
+],
+"grammar":[
+["Israel is a small ___.","country",["hour","later"]],
+["This is my ___ medal.","first",["many","how"]],
+["This game is ___.","hard",["hour","prepare"]],
+["We swim for one ___.","hour",["many","first"]],
+["___ do you play tennis?","How",["Was","Medal"]],
+["We can play ___.","later",["country","was"]],
+["I have ___ friends.","many",["was","hour"]],
+["She has a gold ___.","medal",["hour","hard"]],
+["I ___ water.","need",["later","country"]],
+["I watch the ___.","Olympic Games",["prepare","how"]],
+["We ___ for the test.","prepare",["medal","many"]],
+["He ___ at home.","was",["how","hour"]]
+]
+}

@@ -28,19 +28,23 @@ const UNITS = [];
     IT[id] = { id, u: 'u0', k: 't', e, x, au: 'audio/t-' + e.id + (i + 1) + '.mp3' };
     u0.gram.push(id);
   }));
-  const U = D.U1;
-  const u1 = { id: 'u1', n: 1, title: U.title, sub: U.sub, words: [], sents: [], gram: [], learn: true };
-  U.words.forEach((w) => {
-    const id = 'u1w-' + w[0];
-    IT[id] = { id, u: 'u1', k: 'w', en: w[0], he: w[1], alt: (w[2] || '').split('|').filter(Boolean), enAlt: [], au: 'audio/u1w-' + w[0] + '.mp3', ex: { en: w[3], he: w[4], au: 'audio/u1x-' + w[0] + '.mp3' } };
-    u1.words.push(id);
-  });
-  U.grammar.forEach((g, i) => {
-    const id = 'u1g-' + i;
-    IT[id] = { id, u: 'u1', k: 'g', p: g[0], a: g[1], o: ['have', 'has'], au: 'audio/u1g-' + i + '.mp3' };
-    u1.gram.push(id);
-  });
-  UNITS.push(u0, u1,
+  const learnUnit = (U) => {
+    const u = { id: U.id, n: U.n || 1, title: U.title, sub: U.sub, words: [], sents: [], gram: [], learn: true };
+    U.words.forEach((w) => {
+      const id = U.id + 'w-' + w[0], f = w[0].replace(/ /g, '-');
+      IT[id] = { id, u: U.id, k: 'w', en: w[0], he: w[1], alt: (w[2] || '').split('|').filter(Boolean), enAlt: [], au: 'audio/' + U.id + 'w-' + f + '.mp3', ex: { en: w[3], he: w[4], au: 'audio/' + U.id + 'x-' + f + '.mp3' } };
+      u.words.push(id);
+    });
+    // grammar row: [sentence, answer] for have/has, or [sentence, answer, [wrong options]] for a missing word
+    U.grammar.forEach((g, i) => {
+      const id = U.id + 'g-' + i;
+      IT[id] = { id, u: U.id, k: 'g', p: g[0], a: g[1], wrong: g[2], head: U.gramHead, au: g[2] ? IT[u.words[i]].ex.au : 'audio/' + U.id + 'g-' + i + '.mp3' };
+      u.gram.push(id);
+    });
+    return u;
+  };
+  const u1 = learnUnit(D.U1), u64 = learnUnit(D.U64);
+  UNITS.push(u0, u1, u64,
     { id: 'u2', n: 2, title: 'הבית שלי', sub: 'there is / there are', soon: true },
     { id: 'u3', n: 3, title: 'היום שלי', sub: 'I play / she plays', soon: true });
 })();
@@ -143,8 +147,11 @@ function makeQ(id, mode) {
     const others = shuf(pool.filter((x) => x !== id && IT[x].he !== it.he)).slice(0, 2).map((x) => IT[x]);
     return { id, t: 'choice', head: 'מה פירוש המשפט?', prompt: '<div class="s en">' + esc(it.en) + '</div>' + sayBtn(it.au), opts: shuf([it].concat(others)).map((x) => ({ v: x.id, label: esc(x.he) })), ans: id, src: it.au, auto: true };
   }
+  if (it.k === 'g' && it.wrong) {
+    return { id, t: 'choice', head: it.head, prompt: '<div class="s en">' + esc(it.p) + '</div>', opts: shuf([it.a].concat(it.wrong)).map((o) => ({ v: o, label: en(o) })), ans: it.a, src: it.au, full: it.p.replace('___', it.a) };
+  }
   if (it.k === 'g') {
-    return { id, t: 'choice', head: 'have או has?', prompt: '<div class="s en">' + esc(it.p) + '</div>', opts: it.o.map((o) => ({ v: o, label: en(o) })), ans: it.a, src: it.au, full: it.p.replace('___', it.a), rule: 'I, you, we, they + <b class="en">have</b> · he, she, it + <b class="en">has</b>' };
+    return { id, t: 'choice', head: 'have או has?', prompt: '<div class="s en">' + esc(it.p) + '</div>', opts: ['have', 'has'].map((o) => ({ v: o, label: en(o) })), ans: it.a, src: it.au, full: it.p.replace('___', it.a), rule: 'I, you, we, they + <b class="en">have</b> · he, she, it + <b class="en">has</b>' };
   }
   // to be worksheet item
   const e = it.e, x = it.x;
@@ -713,7 +720,7 @@ function checkTyped() {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { tick(); save(); } else lastAct = Date.now(); });
 
-const APPV = '1.1';
+const APPV = '1.2';
 function examCard() {
   const last = (S.tests || []).slice(-1)[0];
   return '<button class="card exam" data-act="go" data-s="examIntro"><div style="flex:1;text-align:start"><b>מבחן בקיאות</b><div class="small soft">' + (S.exam && S.exam.j > 0 ? 'באמצע, שאלה ' + (S.exam.j + 1) + ' מתוך ' + S.exam.qs.length : '30 שאלות על כל מה שלמדת') + '</div></div>' + (last ? '<div class="score en">' + last.pct + '</div>' : '<div class="score">📝</div>') + '</button>';
