@@ -59,9 +59,11 @@ textarea{font-size:14px;min-height:90px}
 .stickers{display:flex;flex-wrap:wrap;gap:8px;font-size:34px}
 .stickers .empty{opacity:.18;filter:grayscale(1)}
 .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.game{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px;text-align:start;min-height:84px;display:flex;flex-direction:column;gap:4px}
-.game b{font-size:17px}
-.game span{font-size:13px;color:var(--soft)}
+.game{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:12px;text-align:start;min-height:72px;display:flex;align-items:center;gap:10px}
+.game i{width:44px;height:44px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:23px}
+.game b{display:block;font-size:16px;line-height:1.2}
+.game small{display:block;font-size:13px;line-height:1.3;color:var(--soft)}
+.game:active,.opt:active:not(:disabled),.tile:active:not(:disabled),.big:active:not(:disabled){transform:scale(.97)}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:12px;color:var(--soft)}
 .week i{display:block;height:28px;border-radius:8px;background:var(--track);margin-bottom:3px}
 .week i.on{background:var(--acc)}
@@ -77,4 +79,13 @@ textarea{font-size:14px;min-height:90px}
 .pop{animation:pop .35s ease-out}
 @media (prefers-reduced-motion: reduce){.pop{animation:none}#toast{transition:none}}
 .exam{display:flex;align-items:center;gap:12px;width:100%;border:2px solid var(--acc)}
-.exam .score{min-width:56px;height:56px;border-radius:16px;background:var(--acc);color:#fff;font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.exam b{display:block;font-size:19px}
+.exam small{display:block;font-size:14px}
+.exam .ic{font-size:32px;line-height:1}
+.big:disabled{opacity:.45}
+.fbar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;border-radius:20px;padding:14px;box-shadow:0 6px 20px rgba(43,36,64,.14);animation:up .2s ease-out}
+.fbar.ok{background:var(--okbg)}.fbar.ok .fb{color:var(--ok)}
+.fbar.bad{background:var(--badbg)}.fbar.bad .fb{color:var(--bad)}
+@keyframes up{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.fbar{animation:none}}
+#xm.xm{--xacc:var(--acc)}
