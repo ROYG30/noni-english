@@ -13,8 +13,20 @@ self.addEventListener('fetch', (e) => {
   if (u.origin !== location.origin) return;
   // Pages: network first so updates arrive, cache when offline. Everything else: cache first.
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then((r) => { const c = r.clone(); caches.open(V).then((ca) => ca.put('./', c)); return r; }).catch(() => caches.match('./')));
+    e.respondWith(fetch(e.request).then((r) => { if (r.ok) { const c = r.clone(); caches.open(V).then((ca) => ca.put('./', c)); } return r; }).catch(() => caches.match('./')));
     return;
   }
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((r) => r || fetch(e.request)));
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((r) => {
+    if (!r) return fetch(e.request);
+    const m = /^bytes=(\d+)-(\d*)$/.exec(e.request.headers.get('range') || '');
+    return m ? part(r, +m[1], m[2]) : r;
+  }));
 });
+// Safari asks for recordings in byte ranges and plays nothing if it gets a plain 200 back
+function part(r, from, to) {
+  return r.arrayBuffer().then((b) => {
+    const end = to === '' ? b.byteLength - 1 : Math.min(+to, b.byteLength - 1);
+    if (from > end) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + b.byteLength } });
+    return new Response(b.slice(from, end + 1), { status: 206, headers: { 'Content-Type': r.headers.get('Content-Type') || 'audio/mpeg', 'Content-Length': String(end - from + 1), 'Content-Range': 'bytes ' + from + '-' + end + '/' + b.byteLength, 'Accept-Ranges': 'bytes' } });
+  });
+}
